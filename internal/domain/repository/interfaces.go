@@ -28,3 +28,13 @@ type TransactionRepository interface {
 	// List returns matching transactions (newest first) and the total match count.
 	List(ctx context.Context, q TransactionQuery) ([]*model.RebalanceTransaction, int, error)
 }
+
+type RebalanceRepository interface {
+	// Create stores a new rebalance; returns ErrAlreadyExists if the ID is taken.
+	Create(ctx context.Context, r *model.Rebalance) error
+	Get(ctx context.Context, id string) (*model.Rebalance, error)
+	Update(ctx context.Context, r *model.Rebalance) error
+	Delete(ctx context.Context, id string) error
+	// ListByUser returns the user's rebalances (newest first) and the total count.
+	ListByUser(ctx context.Context, userID string, limit, offset int) ([]*model.Rebalance, int, error)
+}
