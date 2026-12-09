@@ -84,3 +84,25 @@ func (r *PortfolioRepository) GetByUserID(ctx context.Context, userID string) (*
 	}
 	return &result.Source, nil
 }
+
+func (r *PortfolioRepository) Delete(ctx context.Context, userID string) error {
+	es := r.client.ES
+	res, err := es.Delete(
+		r.client.Indices.Portfolios,
+		userID,
+		es.Delete.WithContext(ctx),
+		es.Delete.WithRefresh(refreshPolicy),
+	)
+	if err != nil {
+		return fmt.Errorf("deleting portfolio: %w", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode == http.StatusNotFound {
+		return repository.ErrNotFound
+	}
+	if res.IsError() {
+		return esError("deleting portfolio", res, res.Body)
+	}
+	return nil
+}
