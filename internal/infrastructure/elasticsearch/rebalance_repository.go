@@ -77,3 +77,25 @@ func (r *RebalanceRepository) Get(ctx context.Context, id string) (*model.Rebala
 	}
 	return &result.Source, nil
 }
+
+func (r *RebalanceRepository) Delete(ctx context.Context, id string) error {
+	es := r.client.ES
+	res, err := es.Delete(
+		r.client.Indices.Rebalances,
+		id,
+		es.Delete.WithContext(ctx),
+		es.Delete.WithRefresh(refreshPolicy),
+	)
+	if err != nil {
+		return fmt.Errorf("deleting rebalance: %w", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode == http.StatusNotFound {
+		return repository.ErrNotFound
+	}
+	if res.IsError() {
+		return esError("deleting rebalance", res, res.Body)
+	}
+	return nil
+}
