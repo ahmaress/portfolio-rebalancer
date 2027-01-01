@@ -99,3 +99,33 @@ func (r *RebalanceRepository) Delete(ctx context.Context, id string) error {
 	}
 	return nil
 }
+
+func (r *RebalanceRepository) ListByUser(ctx context.Context, userID string, limit, offset int) ([]*model.Rebalance, int, error) {
+	query := map[string]any{
+		"query":            map[string]any{"term": map[string]any{"user_id": userID}},
+		"sort":             []map[string]any{{"created_at": map[string]any{"order": "desc"}}},
+		"from":             offset,
+		"size":             limit,
+		"track_total_hits": true,
+	}
+	body, err := json.Marshal(query)
+	if err != nil {
+		return nil, 0, fmt.Errorf("marshaling query: %w", err)
+	}
+
+	es := r.client.ES
+	res, err := es.Search(
+		es.Search.WithIndex(r.client.Indices.Rebalances),
+		es.Search.WithBody(bytes.NewReader(body)),
+		es.Search.WithContext(ctx),
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("searching rebalances: %w", err)
+	}
+	defer res.Body.Close()
+
+	if res.IsError() {
+		return nil, 0, esError("searching rebalances", res, res.Body)
+	}
+	return decodeSearch[model.Rebalance](res.Body)
+}
